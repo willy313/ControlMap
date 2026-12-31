@@ -35,13 +35,18 @@ foreach ($file in Get-ChildItem $project -File -Recurse -Include *.vcxproj, *.vc
 
 # ---- Our files ----
 
+# The template's example. Our actions, conditions and expressions are in Extension.cpp
+foreach ($example in "Actions", "Conditions", "Expressions") {
+	Remove-Item "$project/$example.cpp"
+	Edit-File "$project/$name.Shared.vcxitems" "^.*ClCompile Include=.*\)$example\.cpp.*\r?\n" ''
+}
 Copy-Item (Join-Path $source "extension/*") $project -Recurse -Force -Exclude *.py, released_ids.json
 Copy-Item (Join-Path $source "core") $project -Recurse
 $ours = Get-ChildItem $project -Recurse -Filter *.cpp |
 	ForEach-Object { [IO.Path]::GetRelativePath($project, $_.FullName).Replace("/", "\") } |
-	Where-Object { $_ -notin "Actions.cpp", "Conditions.cpp", "Expressions.cpp", "Extension.cpp", "Edittime.cpp", "Runtime.cpp" }
+	Where-Object { $_ -notin "Extension.cpp", "Edittime.cpp", "Runtime.cpp" }
 $items = ($ours | ForEach-Object { "    <ClCompile Include=`"`$`$(MSBuildThisFileDirectory)$_`" />`r`n" }) -join ""
-Edit-File "$project/$name.Shared.vcxitems" '^(?=    <ClCompile Include="\$\(MSBuildThisFileDirectory\)Actions\.cpp" />)' $items
+Edit-File "$project/$name.Shared.vcxitems" '^(?=    <ClCompile Include="\$\(MSBuildThisFileDirectory\)Extension\.cpp" />)' $items
 
 # FUSION_INTERNAL_ACCESS: fields such as the game window. Log level 6: only errors
 Edit-File "$project/$name.Windows.vcxproj" '(<Import Project="\.\.\\Lib\\FusionSDK_AfterMSPropSheets\.props"[^>]*/>)' ('$1' +
