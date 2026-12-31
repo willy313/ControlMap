@@ -3,6 +3,7 @@
 #include <uxtheme.h>
 #include <algorithm>
 #include <stdexcept>
+#include <utility>
 #ifdef _MSC_VER
 #pragma comment(lib, "comctl32.lib")
 #pragma comment(lib, "uxtheme.lib")
@@ -156,9 +157,9 @@ void Window::makeTickList(int id, Place place, const std::vector<Input>& inputs,
 
 void Window::setTick(int id, int row, bool ticked)
 {
-	filling = true;
+	const bool wasFilling = std::exchange(filling, true);
 	ListView_SetCheckState(control(id), row, ticked);
-	filling = false;
+	filling = wasFilling;
 }
 
 bool Window::onTickList(int id, const NMHDR& message)
@@ -184,7 +185,9 @@ bool Window::onMessage(UINT message, WPARAM wParam, LPARAM lParam)
 	{
 	case WM_INITDIALOG:
 		SetWindowTextW(window, wide(windowTitle).c_str());
+		filling = true;                 // Windows reports each new row of a list as a change. Those are not the user's
 		makeControls();
+		filling = false;
 		return false;                   // makeControls() sets the focus
 	case WM_COMMAND:
 		// Only clicks: the field to rename something in a table has the same number as the OK button, and tells about each letter
