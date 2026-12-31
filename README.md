@@ -1,0 +1,15 @@
+# Control Map
+
+An extension for Clickteam Fusion 2.5+. It remembers which input belongs to which action, and lets the player change it. Your
+events ask about "jump", never about a key.
+
+- [User guide](docs/user-guide.md)
+- [What it does, exactly](docs/spec.md)
+- [How to build it](docs/building.md)
+
+**Status:** first build for testing, Windows only. HTML5 and Mac are planned.
+
+## Not a keylogger
+
+Control Map reads keys only while the game window is active. It has no system-wide keyboard hook. It reads only the keys that
+belong to an action, and other keys only while the player chooses a new one. It never keeps or saves a history of keys.

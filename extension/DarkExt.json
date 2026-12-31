@@ -1,0 +1,247 @@
+{
+	"Identifier": "CMAP",
+	"Dependencies": [
+		""
+	],
+	"UK English": {
+		"About": {
+			"Name": "Control Map",
+			"Author": "Control Map",
+			"Comment": "Remembers which input belongs to which action, and lets the player change it",
+			"Copyright": "See https://github.com/willy313/ControlMap",
+			"Help": "",
+			"URL": "https://github.com/willy313/ControlMap"
+		},
+		"ActionMenu": [
+			[
+				0,
+				"Wait for a new input"
+			],
+			[
+				1,
+				"Cancel waiting"
+			],
+			"---",
+			[
+				2,
+				"Reset to defaults"
+			],
+			[
+				3,
+				"Load button layout"
+			],
+			"---",
+			[
+				4,
+				"Set all gamepad buttons"
+			],
+			[
+				5,
+				"Set gamepad sticks and triggers"
+			]
+		],
+		"ConditionMenu": [
+			[
+				0,
+				"Action was pressed"
+			],
+			[
+				1,
+				"Action is held down"
+			],
+			[
+				2,
+				"Action was released"
+			],
+			"---",
+			[
+				3,
+				"Input was changed"
+			],
+			[
+				4,
+				"Input was refused"
+			],
+			[
+				5,
+				"Is waiting for an input"
+			],
+			"---",
+			[
+				6,
+				"Player switched device"
+			]
+		],
+		"ExpressionMenu": [
+			[
+				0,
+				"Input of an action"
+			],
+			[
+				1,
+				"Button layout as text"
+			],
+			"---",
+			[
+				2,
+				"Device used last"
+			]
+		],
+		"Actions": [
+			{
+				"Title": "Wait for a new input for %0",
+				"Parameters": [
+					[
+						"Text",
+						"Action name, for example jump"
+					]
+				]
+			},
+			{
+				"Title": "Cancel waiting for a new input"
+			},
+			{
+				"Title": "Reset inputs to defaults"
+			},
+			{
+				"Title": "Load button layout from %0",
+				"Parameters": [
+					[
+						"Text",
+						"Text that you saved from ButtonLayout$("
+					]
+				]
+			},
+			{
+				"Title": "Set gamepad buttons to %0",
+				"Parameters": [
+					[
+						"Integer",
+						"All button states, from Gamepad_GetAllButtons in SDL Object"
+					]
+				]
+			},
+			{
+				"Title": "Set sticks to (%0, %1) and (%2, %3), triggers to %4 and %5",
+				"Parameters": [
+					[
+						"Integer",
+						"Left stick X (gamepad axis 0 in SDL Object)"
+					],
+					[
+						"Integer",
+						"Left stick Y (gamepad axis 1)"
+					],
+					[
+						"Integer",
+						"Right stick X (gamepad axis 2)"
+					],
+					[
+						"Integer",
+						"Right stick Y (gamepad axis 3)"
+					],
+					[
+						"Integer",
+						"Left trigger (gamepad axis 4)"
+					],
+					[
+						"Integer",
+						"Right trigger (gamepad axis 5)"
+					]
+				]
+			}
+		],
+		"Conditions": [
+			{
+				"Title": "%o : %0 was pressed",
+				"Parameters": [
+					[
+						"Text",
+						"Action name, for example jump"
+					]
+				],
+				"Triggered": false
+			},
+			{
+				"Title": "%o : %0 is held down",
+				"Parameters": [
+					[
+						"Text",
+						"Action name, for example jump"
+					]
+				],
+				"Triggered": false
+			},
+			{
+				"Title": "%o : %0 was released",
+				"Parameters": [
+					[
+						"Text",
+						"Action name, for example jump"
+					]
+				],
+				"Triggered": false
+			},
+			{
+				"Title": "%o : Input was changed",
+				"Triggered": true
+			},
+			{
+				"Title": "%o : Input was refused",
+				"Triggered": true
+			},
+			{
+				"Title": "%o : Is waiting for an input for %0",
+				"Parameters": [
+					[
+						"Text",
+						"Action name (empty = any action)"
+					]
+				],
+				"Triggered": false
+			},
+			{
+				"Title": "%o : Player switched device",
+				"Triggered": true
+			}
+		],
+		"Expressions": [
+			{
+				"Title": "Input$(",
+				"Returns": "Text",
+				"Parameters": [
+					[
+						"Text",
+						"Action name, for example jump"
+					],
+					[
+						"Text",
+						"Device: keyboard or gamepad"
+					]
+				]
+			},
+			{
+				"Title": "ButtonLayout$(",
+				"Returns": "Text"
+			},
+			{
+				"Title": "LastDevice$(",
+				"Returns": "Text"
+			}
+		],
+		"Properties": [
+			{
+				"Title": "Inputs",
+				"Type": "Edit button",
+				"Info": "Opens the window where you tick the inputs that the player can choose",
+				"DefaultState": "Edit inputs"
+			},
+			{
+				"Title": "Actions",
+				"Type": "Edit button",
+				"Info": "Opens the window with the actions and their default inputs. For other controls, such as driving, add another Control Map object",
+				"DefaultState": "Edit actions"
+			}
+		]
+	}
+}

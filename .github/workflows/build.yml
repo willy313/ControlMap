@@ -1,0 +1,61 @@
+name: Build
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # The version of the DarkEdif SDK that releases are built with. Change it on purpose, see docs/building.md.
+  SDK_VERSION: 6bdf798e7733806a53fca3a7ac36e6eb6b8db57b
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make -j4 test
+      - run: make -j4 test-safe
+
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get the DarkEdif SDK
+        shell: bash
+        run: |
+          git init sdk
+          git -C sdk remote add origin https://github.com/SortaCore/MMF2Exts.git
+          git -C sdk fetch --depth 1 origin "$SDK_VERSION"
+          git -C sdk checkout -B master FETCH_HEAD
+      - run: ./ci/assemble.ps1 -Sdk sdk -Build ${{ github.run_number }}
+        shell: pwsh
+      - uses: microsoft/setup-msbuild@v2
+      - name: Compile for the editor and for the built game
+        shell: pwsh
+        run: |
+          $sdk = (Resolve-Path sdk).Path
+          foreach ($version in "Edittime Unicode", "Runtime Unicode") {
+            msbuild "$sdk/DarkEdif/Control Map/Control Map.Windows.vcxproj" /m /v:minimal /p:Configuration="$version" /p:Platform=Win32 /p:SolutionDir="$sdk\"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+      - name: Check that Fusion finds our functions
+        shell: bash
+        run: |
+          find sdk/MFX -type f -size +0 -exec ls -l {} +
+          for name in CreateObject EditorDisplay EditObject; do
+            objdump -p "sdk/MFX/Extensions/Unicode/Control Map.mfx" | grep "$name"
+          done
+          for name in CreateRunObject HandleRunObject EndApp; do
+            objdump -p "sdk/MFX/Data/Runtime/Unicode/Control Map.mfx" | grep "$name"
+          done
+      - name: Add the guide and the license
+        shell: bash
+        run: cp docs/user-guide.md LICENSE sdk/MFX
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Control Map for Fusion
+          path: sdk/MFX/**
+          if-no-files-found: error
