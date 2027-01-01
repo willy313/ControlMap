@@ -7,7 +7,12 @@ events ask about "jump", never about a key.
 - [What it does, exactly](docs/spec.md)
 - [How to build it](docs/building.md)
 
-**Status:** first build for testing, Windows only. HTML5 and Mac are planned.
+**Status:** beta, Windows only. HTML5 and Mac are planned. [Download](https://github.com/willy313/ControlMap/releases)
+
+The download has an example, in which the player changes the controls and sees the buttons of their gamepad. To open it you also
+need the extensions [Pixel Text](https://github.com/willy313/PixelText) and SDL Object.
+
+The extension is in the public domain. The parts by others that it is built with have [their own licenses](THIRD_PARTY_NOTICES.txt).
 
 ## Not a keylogger
 

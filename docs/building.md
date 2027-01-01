@@ -10,6 +10,7 @@
 | `tests/` | Tests. `tests/fusion/` has a small stand-in for the SDK, so that events are tested without Fusion |
 | `tools/` | A program that opens the windows of the editor without Fusion |
 | `ci/` | The script that puts the extension into the SDK |
+| `example/` | The example that comes with the download |
 
 ## Without Fusion, on Linux or a Mac
 
