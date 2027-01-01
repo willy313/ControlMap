@@ -33,7 +33,7 @@
 			"---",
 			[
 				4,
-				"Set all gamepad buttons"
+				"Set gamepad buttons"
 			],
 			[
 				5,
@@ -75,16 +75,16 @@
 		"ExpressionMenu": [
 			[
 				0,
-				"Input of an action"
+				"Get input of an action"
 			],
 			[
 				1,
-				"Button layout as text"
+				"Get button layout as text"
 			],
 			"---",
 			[
 				2,
-				"Device used last"
+				"Get last used device"
 			]
 		],
 		"Actions": [

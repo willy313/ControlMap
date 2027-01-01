@@ -42,7 +42,7 @@ ACTIONS = [
 	entry("ResetInputs", "Reset to defaults", "Reset inputs to defaults"),
 	entry("LoadButtonLayout", "Load button layout", "Load button layout from %0", text("Text that you saved from ButtonLayout$(")),
 	SEPARATOR,
-	entry("SetButtons", "Set all gamepad buttons", "Set gamepad buttons to %0",
+	entry("SetButtons", "Set gamepad buttons", "Set gamepad buttons to %0",
 		integer("All button states, from Gamepad_GetAllButtons in SDL Object")),
 	entry("SetSticks", "Set gamepad sticks and triggers", "Set sticks to (%0, %1) and (%2, %3), triggers to %4 and %5",
 		integer("Left stick X (gamepad axis 0 in SDL Object)"), integer("Left stick Y (gamepad axis 1)"),
@@ -64,10 +64,10 @@ CONDITIONS = [
 ]
 
 EXPRESSIONS = [
-	entry("InputOf", "Input of an action", "Input$(", ACTION, text("Device: keyboard or gamepad"), returns="Text"),
-	entry("ButtonLayout", "Button layout as text", "ButtonLayout$(", returns="Text"),
+	entry("InputOf", "Get input of an action", "Input$(", ACTION, text("Device: keyboard or gamepad"), returns="Text"),
+	entry("ButtonLayout", "Get button layout as text", "ButtonLayout$(", returns="Text"),
 	SEPARATOR,
-	entry("LastDevice", "Device used last", "LastDevice$(", returns="Text"),
+	entry("LastDevice", "Get last used device", "LastDevice$(", returns="Text"),
 ]
 
 # This list must not change, see ObjectData.hpp. Each button opens a window (Editor.cpp).

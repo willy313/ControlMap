@@ -44,7 +44,7 @@ object only: all of them use it.
 | Event | Actions |
 | --- | --- |
 | SDL Object: *Any gamepad, any button started being pressed* | Set the global value `PadID` to SDL Object's *current device ID* |
-| Always | Control Map: *Set all gamepad buttons* with SDL Object's *Gamepad > Axes and buttons > Get all button states (bitmask)* of `PadID` |
+| Always | Control Map: *Set gamepad buttons* with SDL Object's *Gamepad > Axes and buttons > Get all button states (bitmask)* of `PadID` |
 | | Control Map: *Set gamepad sticks and triggers* with *Gamepad > Axes and buttons > Get axis value* of `PadID`, axis 0 to 5 |
 
 Do not use device -1 here: it means the gamepad that has just triggered an event, and *Always* is not such an event.

@@ -73,7 +73,7 @@ The line at the bottom explains the chosen cell, or tells about a problem. With 
 | Cancel waiting | The action keeps its input |
 | Reset to defaults | For all actions of the object |
 | Load button layout | Starts from the defaults, then sets what is in the text. Skips what does not fit any more |
-| Set all gamepad buttons | A bit for each button |
+| Set gamepad buttons | A bit for each button |
 | Set gamepad sticks and triggers | Six numbers, -32768 to 32767 |
 
 | Conditions | |
@@ -84,7 +84,7 @@ The line at the bottom explains the chosen cell, or tells about a problem. With 
 | Input was changed | Runs once after the player has chosen another input, also when two actions swap, and once after *Reset to defaults* |
 | Input was refused | Runs when the player presses an input that can't be chosen |
 | Is waiting for an input | For an action, or with an empty name for any |
-| Player switched device | Runs when *Device used last* changes |
+| Player switched device | Runs when *Get last used device* changes |
 
 | Expressions | |
 | --- | --- |

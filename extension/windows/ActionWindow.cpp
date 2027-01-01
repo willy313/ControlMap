@@ -32,7 +32,7 @@ private:
 		makeLine({ 8, 219, 356, 20 });
 		makeOkAndCancel(476, 222);
 		setRowHeight(table, GetSystemMetrics(SM_CYSMICON) * 5 / 4);
-		SetWindowSubclass(table, receiveKeys, 0, reinterpret_cast<DWORD_PTR>(this));
+		SetWindowSubclass(table, receiveInput, 0, reinterpret_cast<DWORD_PTR>(this));
 
 		for (int i = 0; i < count(); ++i)
 			showAction(i);
@@ -77,7 +77,7 @@ private:
 		EnableWindow(control(RenameButton), action != nullptr);
 		EnableWindow(control(RemoveButton), action != nullptr);
 		fillWidth(control(Table));
-		InvalidateRect(control(Table), nullptr, FALSE);
+		RedrawWindow(control(Table), nullptr, nullptr, RDW_INVALIDATE | RDW_UPDATENOW);     // now: the table waits while a mouse button is down
 		if (const auto problem = firstProblem(settings))
 			return showLine(problem->text, true);
 		if (!action)
@@ -208,16 +208,9 @@ private:
 		switch (message.code)
 		{
 		case NM_CLICK:
-		{
-			const auto& click = reinterpret_cast<const NMITEMACTIVATE&>(message);
-			if (click.iItem < 0)
-				break;
-			column = static_cast<Column>(click.iSubItem);
-			showState();
-			if (column != Column::Name)
+			if (reinterpret_cast<const NMITEMACTIVATE&>(message).iItem >= 0 && column != Column::Name)
 				PostMessageW(handle(), WM_COMMAND, MAKEWPARAM(OpenCell, BN_CLICKED), 0);      // after the table is done with the click
 			break;
-		}
 		case NM_DBLCLK:
 			if (column == Column::Name)
 				rename();
@@ -294,10 +287,26 @@ private:
 		}
 	}
 
+	// The table itself knows only rows, and tells about a click when the mouse button goes up. The frame must not wait for that
+	void press(POINTS point)
+	{
+		LVHITTESTINFO hit{};
+		hit.pt = { point.x, point.y };
+		if (ListView_SubItemHitTest(control(Table), &hit) < 0)
+			return;
+		column = static_cast<Column>(hit.iSubItem);
+		if (column != Column::Name)              // a click on the name of a selected row renames it, so there the table selects the row
+			selectRow(control(Table), hit.iItem);
+		if (hit.iItem == selectedRow(control(Table)))
+			showState();
+	}
+
 	// Left and right move between the columns, the space bar and F2 open the chosen cell
-	static LRESULT CALLBACK receiveKeys(HWND table, UINT message, WPARAM wParam, LPARAM lParam, UINT_PTR, DWORD_PTR data)
+	static LRESULT CALLBACK receiveInput(HWND table, UINT message, WPARAM wParam, LPARAM lParam, UINT_PTR, DWORD_PTR data)
 	{
 		auto* const self = reinterpret_cast<ActionWindow*>(data);
+		if (message == WM_LBUTTONDOWN)
+			self->press(MAKEPOINTS(lParam));
 		if (message == WM_KEYDOWN && (wParam == VK_LEFT || wParam == VK_RIGHT))
 		{
 			self->column = static_cast<Column>(std::clamp(static_cast<int>(self->column) + (wParam == VK_LEFT ? -1 : 1), 0, columnCount - 1));
@@ -317,7 +326,7 @@ private:
 		if (message == WM_CHAR && wParam == ' ')
 			return 0;
 		if (message == WM_NCDESTROY)
-			RemoveWindowSubclass(table, receiveKeys, 0);
+			RemoveWindowSubclass(table, receiveInput, 0);
 		return DefSubclassProc(table, message, wParam, lParam);
 	}
 
