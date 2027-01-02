@@ -4,6 +4,7 @@
 #include "settings.h"
 #include <array>
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <memory>
 #include <set>
@@ -23,6 +24,13 @@ public:
 };
 
 enum class Event { Changed, Refused, SwitchedDevice };
+
+// A mistake in the developer's events or settings. The text never names a key that was pressed
+struct Warning
+{
+	int event;                                       // the number of the event with the mistake. 0: none, or not known
+	std::string text;
+};
 
 class ControlMap;
 
@@ -49,6 +57,7 @@ private:
 	long loop = 0;
 
 	bool hasButtons = false, hasAxes = false;        // set since the last loop
+	int loopsWithOne = 0;                            // since one of the two is set, and never the other one
 	std::uint32_t buttons = 0;
 	std::array<int, 6> axes{};
 	std::vector<bool> gamepad = std::vector<bool>(static_cast<std::size_t>(inputCount()));   // held down, for each input
@@ -71,12 +80,20 @@ public:
 
 	void update(long loop, Keyboard& keyboard);      // once in every loop, before the events
 	std::vector<Event> takeEvents();
-	std::vector<std::string> takeWarnings();         // such as names of actions that do not exist
+
+	// ---- Help for the developer ----
+	std::function<int()> currentEvent = [] { return 0; };   // the number of the event that Fusion runs now
+	void warn(std::string text) { warn(std::move(text), currentEvent()); }
+	void warn(std::string text, int event);          // the same text is reported once for each event
+	std::vector<Warning> takeWarnings();
 
 	// ---- Actions ----
 	bool wasPressed(std::string_view action);        // for one loop: with the first of its inputs
 	bool isHeld(std::string_view action);
 	bool wasReleased(std::string_view action);       // for one loop: with the last of its inputs
+
+	void setButtons(std::uint32_t buttons);          // the gamepad, see Shared
+	void setAxes(const std::array<int, 6>& axes);
 
 	// ---- Choosing inputs ----
 	void waitFor(std::string_view action, Keyboard& keyboard);
@@ -94,7 +111,7 @@ public:
 private:
 	struct State { bool held = false, pressed = false, released = false; };
 	struct Choice { std::string action; Input input; };
-	enum class Answer { Chosen, Kept, Refused };
+	enum class Answer { Chosen, Kept, NoDefault, NotTicked, IsFixed };   // the last three: refused
 
 	int find(std::string_view action);               // warns if there is none
 	template <class Do> void forEachInput(const Action& action, Do what) const;
@@ -106,6 +123,7 @@ private:
 	Answer choose(Action& action, Input input);
 	void choose(const std::vector<Choice>& choices);
 	void rememberChoices();
+	void warnAboutGamepad();
 
 	const Settings defaults;
 	Settings now;
@@ -118,12 +136,14 @@ private:
 	Device deviceSeen;
 
 	int waitingAction = -1;
+	int waitingEvent = 0;                            // the number of the event that started the waiting
 	std::vector<bool> heldWhileWaiting;              // for each input: pressed before, so it is not the player's answer
 	bool otherHeldWhileWaiting = false;
 
 	std::vector<Event> events;
-	std::vector<std::string> warnings;
-	std::set<std::string> warned;
+	std::vector<Warning> warnings;
+	std::set<std::pair<int, std::string>> warned;
+	int buttonsEvent = -1, axesEvent = -1;             // the numbers of the events that set them. -1: this object never got them
 };
 
 }

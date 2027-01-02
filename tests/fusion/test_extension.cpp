@@ -229,7 +229,71 @@ TEST("the debugger shows problems and actions, and never keys")
 	CHECK_EQUAL(game.line("Device: "), "keyboard");
 }
 
+TEST("errors go to the output window with the number of the event, unless the option is off")
+{
+	for (const bool isOn : { true, false })
+	{
+		Game game;
+		game.saved.data->Props.unchecked = !isOn;
+		game.map = std::make_unique<Extension>(&game.object, game.saved.data, nullptr);
+		DarkEdif::runningEvent = 42;
+		CHECK(!game.map->IsHeld("jmp"));
+		CHECK_EQUAL(std::string(game.map->InputOf("jump", "Playstation")), "space");
+		CHECK_EQUAL(std::string(game.map->InputOf("jump", "GAMEPAD")), "bottom");
+		DarkEdif::runningEvent = -1;                     // the messages are sent after the event
+		game.loop("");
+		CHECK_EQUAL(game.map->FusionDebugger.log, isOn ? "Event 42: There is no action \"jmp\"\nEvent 42: There is no device \"Playstation\". Use keyboard or gamepad\n" : "");
+		CHECK_EQUAL(game.line("Last problem: "), "Event 42: There is no device \"Playstation\". Use keyboard or gamepad");
+	}
+}
+
+TEST("damaged settings are an error")
+{
+	Game game;
+	++game.saved.data->settingsSize;
+	game.map = std::make_unique<Extension>(&game.object, game.saved.data, nullptr);
+	game.loop("");
+	CHECK_EQUAL(game.map->FusionDebugger.log, "The settings of this object are damaged\n");
+}
+
 // ---- The editor ----
+
+// What DarkEdif does with an object of an older version, see its DLL_UpdateEditStructure. tests/upgrade/ tests the real one
+static EDITDATA* upgraded(const EDITDATA* old)
+{
+	auto* const made = static_cast<EDITDATA*>(std::calloc(1, sizeof(EDITDATA) + 20));   // one more property
+	made->eHeader.extSize = sizeof(EDITDATA) + 20;
+	made->eHeader.extVersion = 2;
+	CHECK(EDITDATA::MigrateMiddle(nullptr, old, made));
+	return static_cast<EDITDATA*>(keepSettings(old, made));
+}
+
+TEST("an object of an older version keeps its settings")
+{
+	SavedObject object(platformer());
+	object.data->eHeader.extVersion = 1;
+	EDITDATA* data = upgraded(object.data);
+	CHECK_EQUAL(data->eHeader.extVersion, 2u);
+	bool damaged = true;
+	CHECK(readObject(data, damaged) == platformer());
+	CHECK(!damaged);
+	mv fusion;
+	CHECK(writeObject(&fusion, data, Settings()));
+	CHECK(readObject(data, damaged) == Settings());
+	std::free(data);
+
+	CHECK(keepSettings(object.data, nullptr) == nullptr);   // nothing changed
+	SavedObject empty;
+	data = upgraded(empty.data);
+	CHECK(readObject(data, damaged) == Settings());
+	CHECK(!damaged);
+	std::free(data);
+	++object.data->settingsSize;
+	data = upgraded(object.data);
+	readObject(data, damaged);
+	CHECK(damaged);
+	std::free(data);
+}
 
 TEST("a new object has no actions, and works")
 {

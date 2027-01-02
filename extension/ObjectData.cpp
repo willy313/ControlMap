@@ -32,4 +32,29 @@ bool writeObject(mv* mV, EDITDATA*& edPtr, const controlmap::Settings& settings)
 	edPtr->settingsSize = size;
 	return true;
 }
+
+HGLOBAL keepSettings(const EDITDATA* old, HGLOBAL made)
+{
+	const std::string_view block = old ? savedBlock(old) : std::string_view();
+	if (!made || block.empty())
+		return made;
+	const auto* const properties = static_cast<const EDITDATA*>(GlobalLock(made));
+	const std::uint32_t start = properties->eHeader.extSize, size = start + static_cast<std::uint32_t>(block.size());
+	const HGLOBAL result = GlobalAlloc(GPTR, size);
+	if (result)
+	{
+		auto* const upgraded = static_cast<EDITDATA*>(GlobalLock(result));
+		std::memcpy(static_cast<void*>(upgraded), properties, start);
+		std::memcpy(reinterpret_cast<char*>(upgraded) + start, block.data(), block.size());
+		upgraded->eHeader.extSize = size;
+		upgraded->settingsStart = start;
+		upgraded->settingsSize = static_cast<std::uint32_t>(block.size());
+		GlobalUnlock(result);
+	}
+	else
+		DarkEdif::MsgBox::Error(_T("Control Map"), _T("There is not enough memory to open a Control Map object of an older version. Please don't save the project."));
+	GlobalUnlock(made);
+	GlobalFree(made);
+	return result;
+}
 #endif

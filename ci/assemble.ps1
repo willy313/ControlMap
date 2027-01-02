@@ -71,6 +71,10 @@ $sdkCode = Join-Path $Sdk "DarkEdif/Lib/Shared"
 Edit-File "$sdkCode/DarkEdif.cpp" '^BOOL DarkEdif::DLL::DLL_EditProp\(' "bool editProperty(mv* mV, EDITDATA*& edPtr, const std::string& title);`r`n`$0"
 Edit-File "$sdkCode/DarkEdif.cpp" 'return FALSE; // Not a prop set' 'return editProperty(mV, edPtr, jsonProp["Title"sv].c_str());'
 
+# An object of an older version keeps its actions, which DarkEdif does not know about (extension/ObjectData.hpp)
+Edit-File "$sdkCode/DarkEdif.cpp" '^HGLOBAL FusionAPI UpdateEditStructure\(' "HGLOBAL keepSettings(const EDITDATA* old, HGLOBAL made);`r`n`$0"
+Edit-File "$sdkCode/DarkEdif.cpp" 'return DarkEdif::DLL::DLL_UpdateEditStructure\(mV, \(EDITDATA\*\)OldEdPtr\);' 'return keepSettings((EDITDATA*)OldEdPtr, DarkEdif::DLL::DLL_UpdateEditStructure(mV, (EDITDATA*)OldEdPtr));'
+
 # ---- The SDK's settings ----
 
 @"

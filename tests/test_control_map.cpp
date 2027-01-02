@@ -38,6 +38,13 @@ struct Frame
 			add(event == Event::Changed ? "changed" : event == Event::Refused ? "refused" : "device:" + std::string(deviceNames[static_cast<int>(shared->lastDevice)]));
 		return happened;
 	}
+	std::string warnings()
+	{
+		std::string text;
+		for (const Warning& warning : map.takeWarnings())
+			text += (warning.event ? std::to_string(warning.event) + ": " : "") + warning.text + "\n";
+		return text;
+	}
 	void waitFor(const std::string& action) { map.waitFor(action, keyboard); }
 	std::string inputOf(const char* action, Device device = Device::Keyboard) { return map.inputOf(action, device); }
 
@@ -77,9 +84,7 @@ TEST("events write names in upper or lower case, and a wrong name is reported on
 	CHECK(frame.map.isHeld("JUMP"));
 	CHECK(!frame.map.isHeld("jmup"));
 	CHECK(!frame.map.isHeld("jmup"));
-	const auto warnings = frame.map.takeWarnings();
-	CHECK_EQUAL(warnings.size(), 1u);
-	CHECK_EQUAL(warnings[0], "There is no action \"jmup\"");
+	CHECK_EQUAL(frame.warnings(), "There is no action \"jmup\"\n");
 }
 
 TEST("an input that is held down when a frame starts is held, but not pressed")
@@ -328,7 +333,88 @@ TEST("a device without a default cannot be changed")
 	frame.hold("");
 	frame.waitFor("pause");
 	CHECK(!frame.map.isWaiting(""));
-	CHECK_EQUAL(frame.map.takeWarnings().size(), 1u);
+	CHECK_EQUAL(frame.warnings(), "An input was refused for map: it has no gamepad default\nThe player can't change the inputs of pause: it has no default\n");
+}
+
+// ---- Warnings for the developer ----
+
+TEST("a warning has the event with the mistake, and comes once for each event")
+{
+	Frame frame;
+	int event = 12;
+	frame.map.currentEvent = [&] { return event; };
+	for (const int number : { 12, 42, 12, 42 })
+	{
+		event = number;
+		frame.map.isHeld("jmp");
+	}
+	CHECK_EQUAL(frame.warnings(), "12: There is no action \"jmp\"\n42: There is no action \"jmp\"\n");
+	CHECK_EQUAL(frame.warnings(), "");
+}
+
+TEST("a refused input tells why, with the event that started the waiting, and never which key it was")
+{
+	Frame frame;
+	int event = 7;
+	frame.map.currentEvent = [&] { return event; };
+	frame.hold("");
+	frame.waitFor("jump");
+	event = 99;
+	for (const char* const name : { "delete", "insert", "arrow_left", "start" })
+	{
+		frame.hold(name);
+		frame.hold("");
+	}
+	frame.keyboard.otherDown = true;
+	frame.hold("");
+	CHECK_EQUAL(frame.warnings(), "7: An input was refused for jump: the input is not ticked in Edit inputs\n"
+		"7: An input was refused for jump: the input is a fixed input of another action\n"
+		"7: An input was refused for jump: Control Map doesn't know this key\n");
+	frame.keyboard.otherDown = false;
+	frame.hold("");
+	CHECK_EQUAL(frame.hold("delete k"), "changed");
+	CHECK_EQUAL(frame.warnings(), "");
+}
+
+TEST("only one half of the gamepad is set")
+{
+	Settings noSticks = platformer();
+	for (Input input = 0; input < inputCount(); ++input)
+		if (const std::string name = nameOf(input); name.find("stick") != name.npos || name.find("trigger") != name.npos)
+			noSticks.allowed[static_cast<std::size_t>(input)] = false;
+	for (Action& action : noSticks.actions)
+		action.gamepad = noInput;
+	const auto play = [](const Settings& settings, bool buttons, bool sticks, int loops)
+	{
+		Frame frame(settings);
+		frame.gamepad = false;
+		frame.map.currentEvent = [] { return 5; };
+		for (int i = 0; i < loops; ++i)
+		{
+			if (buttons)
+				frame.map.setButtons(0);
+			if (sticks)
+				frame.map.setAxes({});
+			frame.loop();
+		}
+		return frame.warnings();
+	};
+	CHECK_EQUAL(play(platformer(), true, true, 200), "");
+	CHECK_EQUAL(play(platformer(), false, false, 200), "");
+	CHECK_EQUAL(play(platformer(), true, false, 30), "");
+	CHECK_EQUAL(play(platformer(), true, false, 200), "5: This sets the gamepad buttons, but nothing sets the sticks and triggers\n");
+	CHECK_EQUAL(play(platformer(), false, true, 200), "5: This sets the sticks and triggers, but nothing sets the gamepad buttons\n");
+	CHECK_EQUAL(play(noSticks, true, false, 200), "");
+}
+
+TEST("a button layout that cannot be read")
+{
+	const auto load = [](const char* text) { Frame frame; frame.map.load(text); return frame.warnings(); };
+	CHECK_EQUAL(load(""), "");
+	CHECK_EQUAL(load("jump/keyboard=k;use/gamepad=top"), "");
+	CHECK_EQUAL(load("1920x1080"), "The button layout could not be read. The defaults are used\n");
+	CHECK_EQUAL(load("jump/keyboard=k;use/gamepad=k"), "A part of the button layout could not be read\n");
+	CHECK_EQUAL(load("jmp/keyboard=k"), "The button layout has an action that does not exist: \"jmp\"\n");
 }
 
 TEST("a click that is chosen cannot start the waiting again")

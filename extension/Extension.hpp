@@ -13,7 +13,7 @@ public:
 	Edif::Runtime Runtime;
 
 	static const int MinimumBuild = 254;
-	static const int Version = 1;   // must not change, see ObjectData.hpp
+	static const int Version = 2;   // one more when the list of properties in menus.py changes, see ObjectData.hpp
 
 	static constexpr OEFLAGS OEFLAGS = OEFLAGS::NEVER_KILL | OEFLAGS::NEVER_SLEEP;
 	static constexpr OEPREFS OEPREFS = OEPREFS::NONE;
@@ -61,7 +61,10 @@ private:
 
 	const TCHAR* toFusion(const std::string& text);
 
+	// ---- Debugger.cpp ----
+	int currentEvent();                          // the number of the event that Fusion runs now. 0: none
+	bool sendsErrors = false;                    // the option "Send errors to output window"
 	bool listedInDebugger = false;
 	std::string shownInDebugger[4];
-	void updateDebugger();                       // Debugger.cpp
+	void updateDebugger();
 };

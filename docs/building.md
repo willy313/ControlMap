@@ -7,7 +7,7 @@
 | `core/` | The rules. Knows neither Windows nor Fusion. Read `inputs`, `settings`, then `control_map` |
 | `extension/` | The Fusion object. `menus.py` is the one list of all actions, conditions and expressions. `Platform.hpp` is all that a new platform has to provide |
 | `extension/windows/` | Windows: the keyboard, and the windows of the editor |
-| `tests/` | Tests. `tests/fusion/` has a small stand-in for the SDK, so that events are tested without Fusion |
+| `tests/` | Tests. `tests/fusion/` has a small stand-in for the SDK, so that events are tested without Fusion. `tests/upgrade/` opens an object of an older version with the built extension |
 | `tools/` | A program that opens the windows of the editor without Fusion |
 | `ci/` | The script that puts the extension into the SDK |
 | `example/` | The example that comes with the download |
@@ -47,8 +47,15 @@ Unicode* (for built games). The files are in `sdk/MFX`.
 ## What must not change
 
 - **Names of inputs** (`core/inputs.cpp`): they are in people's projects and in the saved files of players. New ones can be added.
-- `Extension::Version`, which stays 1, and the **list of properties** in `extension/menus.py`. If one changes, DarkEdif makes the
-  data of existing objects anew, and their actions are lost (`extension/ObjectData.hpp`).
+- **`settingsStart` and `settingsSize`** in `extension/Common.hpp`: they stay the first two after the header.
+
+## Changing the properties
+
+1. Change the list in `extension/menus.py`, and make `Extension::Version` in `extension/Extension.hpp` one higher. Without that,
+   Fusion does not upgrade existing objects, and they break. Other changes don't need a new version.
+2. Add an object of the version before to `tests/upgrade/`. GitHub then tests that it keeps its actions
+   (`extension/ObjectData.hpp` explains how).
+3. Write in the release notes that a project saved with the new version can't be opened with an older one.
 
 ## A newer SDK
 

@@ -1,5 +1,6 @@
 // What Fusion's debugger shows about the object. It shows actions, never keys.
 #include "Common.hpp"
+#include <algorithm>
 
 using namespace controlmap;
 
@@ -11,6 +12,8 @@ using namespace controlmap;
 
 static constexpr struct { const TCHAR* title; const char* id; } lines[] = {
 	{ _T("Last problem: "), "problem" }, { _T("Held down: "), "held" }, { _T("Device: "), "device" }, { _T("Build: "), "build" } };
+
+int Extension::currentEvent() { return std::max(DarkEdif::GetCurrentFusionEventNum(this), 0); }
 
 void Extension::updateDebugger()
 {
@@ -28,13 +31,13 @@ void Extension::updateDebugger()
 		FusionDebugger.UpdateItemInDebugger(lines[line].id, DarkEdif::UTF8ToTString(text));
 	};
 
-	for (const std::string& warning : map.takeWarnings())
+	for (const Warning& warning : map.takeWarnings())
 	{
-		show(0, warning);
-		FusionDebugger.CF25PlusLog(_T("Control Map: %s"), DarkEdif::UTF8ToTString(warning).c_str());
+		const std::string text = (warning.event > 0 ? "Event " + std::to_string(warning.event) + ": " : "") + warning.text;
+		show(0, text);
+		if (sendsErrors)
+			FusionDebugger.CF25PlusLog(_T("Control Map: %s"), DarkEdif::UTF8ToTString(text).c_str());
 	}
-	if (damaged)
-		show(0, "The settings of this object are damaged");
 
 	std::string held;
 	for (const Action& action : map.settings().actions)
@@ -49,6 +52,8 @@ void Extension::updateDebugger()
 
 #else
 
+// A built game has no debugger
+int Extension::currentEvent() { return 0; }
 void Extension::updateDebugger() { map.takeWarnings(); }
 
 #endif

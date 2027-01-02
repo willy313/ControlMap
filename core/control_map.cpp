@@ -54,6 +54,7 @@ void Shared::readGamepad()
 		const int value = std::clamp(axes[direction.axis], -32768, 32767) * direction.direction;
 		gamepad[input] = hasAxes && value > (gamepad[input] ? releasedBelow : pressedAbove);
 	}
+	loopsWithOne = hasButtons != hasAxes ? loopsWithOne + 1 : 0;
 	hasButtons = hasAxes = false;
 }
 
@@ -127,13 +128,54 @@ bool ControlMap::uses(Input wanted) const
 int ControlMap::find(std::string_view action)
 {
 	const int found = now.find(action);
-	if (found == -1 && warned.insert(lowerCase(action)).second)
-		warnings.push_back("There is no action \"" + std::string(action) + "\"");
+	if (found == -1)
+		warn("There is no action \"" + std::string(action) + "\"");
 	return found;
 }
 
 std::vector<Event> ControlMap::takeEvents() { return std::exchange(events, {}); }
-std::vector<std::string> ControlMap::takeWarnings() { return std::exchange(warnings, {}); }
+
+// ---- Help for the developer ----
+
+static bool isAxis(std::string_view input)           // a direction of a stick, or a trigger
+{
+	const auto has = [&](const char* part) { return input.find(part) != std::string_view::npos; };
+	return has("trigger") || (has("stick") && !has("click"));
+}
+
+void ControlMap::warn(std::string text, int event)
+{
+	if (warned.insert({ event, lowerCase(text) }).second)
+		warnings.push_back({ event, std::move(text) });
+}
+
+std::vector<Warning> ControlMap::takeWarnings() { return std::exchange(warnings, {}); }
+
+void ControlMap::setButtons(std::uint32_t buttons)
+{
+	shared->setButtons(buttons);
+	buttonsEvent = currentEvent();
+}
+
+void ControlMap::setAxes(const std::array<int, 6>& axes)
+{
+	shared->setAxes(axes);
+	axesEvent = currentEvent();
+}
+
+// The events pass only one half of the gamepad. That is right if nothing can use the other half, and normal for a few loops
+void ControlMap::warnAboutGamepad()
+{
+	if (shared->loopsWithOne < 60 || (buttonsEvent == -1 && axesEvent == -1))
+		return;
+	const bool needsAxes = buttonsEvent != -1;
+	bool isUsed = false;
+	for (Input input = 0; input < inputCount(); ++input)
+		isUsed = isUsed || (deviceOf(input) == Device::Gamepad && isAxis(nameOf(input)) == needsAxes && (now.allowed[at(input)] || uses(input)));
+	if (isUsed)
+		warn(needsAxes ? "This sets the gamepad buttons, but nothing sets the sticks and triggers" : "This sets the sticks and triggers, but nothing sets the gamepad buttons",
+			needsAxes ? buttonsEvent : axesEvent);
+}
 
 // ---- Every loop ----
 
@@ -146,6 +188,7 @@ void ControlMap::update(long loop, Keyboard& keyboard)
 		rest();
 	else
 		readInputs(keyboard);
+	warnAboutGamepad();
 	isNew = false;
 
 	if (deviceSeen != shared->lastDevice)
@@ -214,8 +257,7 @@ void ControlMap::waitFor(std::string_view action, Keyboard& keyboard)
 		return;
 	if (now.actions[at(wanted)].keyboard == noInput && now.actions[at(wanted)].gamepad == noInput)
 	{
-		if (warned.insert("wait " + lowerCase(action)).second)
-			warnings.push_back("The player cannot change the inputs of " + std::string(action) + ": it has no default");
+		warn("The player can't change the inputs of " + now.actions[at(wanted)].name + ": it has no default");
 		return;
 	}
 
@@ -232,6 +274,7 @@ void ControlMap::waitFor(std::string_view action, Keyboard& keyboard)
 		shared->waiting->waitingAction = -1;
 	shared->waiting = this;
 	waitingAction = wanted;
+	waitingEvent = currentEvent();
 	for (Input input = 0; input < inputCount(); ++input)
 		heldWhileWaiting[at(input)] = shared->isDown(input, keyboard);
 	otherHeldWhileWaiting = keyboard.isActive() && keyboard.isOtherKeyDown();
@@ -250,7 +293,7 @@ void ControlMap::lookForChoice(Keyboard& keyboard)
 		heldWhileWaiting[at(input)] = isDown;
 	}
 	const bool otherIsDown = keyboard.isActive() && keyboard.isOtherKeyDown();
-	bool refused = otherIsDown && !otherHeldWhileWaiting && !isBack;
+	std::string refusedBecause = otherIsDown && !otherHeldWhileWaiting && !isBack ? "Control Map doesn't know this key" : "";
 	otherHeldWhileWaiting = otherIsDown;
 
 	if (std::find(pressed.begin(), pressed.end(), escapeInput()) != pressed.end())
@@ -259,9 +302,10 @@ void ControlMap::lookForChoice(Keyboard& keyboard)
 	for (const Input input : pressed)
 	{
 		const Answer answer = choose(now.actions[at(waitingAction)], input);
-		if (answer == Answer::Refused)
+		if (answer != Answer::Chosen && answer != Answer::Kept)
 		{
-			refused = true;
+			refusedBecause = answer == Answer::NoDefault ? "it has no " + std::string(deviceNames[static_cast<int>(deviceOf(input))]) + " default"
+				: answer == Answer::NotTicked ? "the input is not ticked in Edit inputs" : "the input is a fixed input of another action";
 			continue;
 		}
 		if (answer == Answer::Chosen)
@@ -273,8 +317,10 @@ void ControlMap::lookForChoice(Keyboard& keyboard)
 		shared->lastDevice = deviceOf(input);
 		return endWaiting(keyboard);
 	}
-	if (refused)
-		events.push_back(Event::Refused);
+	if (refusedBecause.empty())
+		return;
+	warn("An input was refused for " + now.actions[at(waitingAction)].name + ": " + refusedBecause, waitingEvent);
+	events.push_back(Event::Refused);
 }
 
 void ControlMap::endWaiting(Keyboard& keyboard)
@@ -303,14 +349,14 @@ ControlMap::Answer ControlMap::choose(Action& action, Input input)
 {
 	Input& current = action.input(deviceOf(input));
 	if (current == noInput)
-		return Answer::Refused;
+		return Answer::NoDefault;
 	if (current == input || action.hasFixed(input))
 		return Answer::Kept;
 	if (!now.allowed[at(input)])
-		return Answer::Refused;
+		return Answer::NotTicked;
 	for (const Action& other : now.actions)
 		if (other.hasFixed(input))
-			return Answer::Refused;
+			return Answer::IsFixed;
 
 	for (Action& other : now.actions)
 		if (other.input(deviceOf(input)) == input)
@@ -408,18 +454,26 @@ std::string ControlMap::buttonLayout() const
 void ControlMap::load(std::string_view text)
 {
 	std::vector<Choice> choices;
+	bool isUnclear = false;
 	while (!text.empty())
 	{
 		const std::size_t end = std::min(text.find(';'), text.size());
 		const std::string_view part = text.substr(0, end);
 		text.remove_prefix(std::min(end + 1, text.size()));
 		const std::size_t slash = part.find('/'), equals = part.find('=');
-		if (slash == std::string_view::npos || equals == std::string_view::npos || equals < slash)
+		const bool isChoice = slash != std::string_view::npos && equals != std::string_view::npos && slash < equals;
+		const Input input = isChoice ? findInput(part.substr(equals + 1)) : noInput;
+		if (input == noInput || part.substr(slash + 1, equals - slash - 1) != deviceNames[static_cast<int>(deviceOf(input))])
+		{
+			isUnclear = true;
 			continue;
-		const Input input = findInput(part.substr(equals + 1));
-		if (input != noInput && part.substr(slash + 1, equals - slash - 1) == deviceNames[static_cast<int>(deviceOf(input))])
-			choices.push_back({ unescaped(part.substr(0, slash)), input });
+		}
+		choices.push_back({ unescaped(part.substr(0, slash)), input });
+		if (const std::string& action = choices.back().action; now.find(action) == -1)
+			warn("The button layout has an action that does not exist: \"" + action + "\"");
 	}
+	if (isUnclear)
+		warn(choices.empty() ? "The button layout could not be read. The defaults are used" : "A part of the button layout could not be read");
 	choose(choices);
 	rememberChoices();
 }

@@ -2,6 +2,7 @@
 // what extension/*.cpp uses. It proves that the extension does the right things, not that Fusion does what it is asked.
 #pragma once
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
 #include <deque>
 #include <functional>
@@ -49,13 +50,22 @@ typedef RunObject* RunObjectMultiPlatPtr;
 struct extHeader
 {
 	std::uint32_t extSize;
+	std::uint32_t extVersion;
 };
 #pragma pack (pop)
 
 namespace DarkEdif
 {
 
-struct Properties { char stored[40]; };
+struct Properties
+{
+	bool IsPropChecked(std::string_view name) const { return name == "Send errors to output window" && !unchecked; }
+	bool unchecked;
+	char stored[39];
+};
+
+inline int runningEvent = -1;
+inline int GetCurrentFusionEventNum(const Extension*) { return runningEvent; }
 
 inline std::string TStringToUTF8(std::string_view text) { return std::string(text); }
 inline std::string UTF8ToTString(std::string_view text) { return std::string(text); }
@@ -91,6 +101,13 @@ struct mv
 };
 struct EDITDATA;
 struct CreateObjectInfo {};
+
+typedef void* HGLOBAL;
+#define GPTR 0
+inline HGLOBAL GlobalAlloc(int, std::size_t size) { return std::calloc(1, size); }
+inline void* GlobalLock(HGLOBAL memory) { return memory; }
+inline void GlobalUnlock(HGLOBAL) {}
+inline void GlobalFree(HGLOBAL memory) { std::free(memory); }
 
 // Moves the data, as Fusion does. The tests free it.
 EDITDATA* mvReAllocEditData(mv*, EDITDATA* data, std::uint32_t newSize);

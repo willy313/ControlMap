@@ -23,6 +23,8 @@ With `none` as the default, the player can't choose an input for that device.
 
 **Edit inputs** opens a list of all inputs. The player can choose the ticked ones.
 
+**Send errors to output window** is on in a new object. See [If something does not work](#if-something-does-not-work).
+
 For other controls, such as driving, add another Control Map object with its own actions. Two objects can use the same input,
 two actions of one object can't.
 
@@ -89,11 +91,31 @@ In the next frame, an object with the same name keeps the inputs without loading
 
 ## If something does not work
 
-Run the application with Fusion's debugger, and look at the Control Map object:
+Run the application from Fusion, and look at the output window of the debugger. Control Map writes what is wrong, and in which
+event:
+
+```
+Control Map: Event 42: There is no action "jmp"
+```
+
+| Message | What to do |
+| --- | --- |
+| There is no action ... | Write the name as in **Edit actions** |
+| There is no device ... | Use `keyboard` or `gamepad` in `Input$(` |
+| An input was refused for ... | The message says why. The event is the one with *Wait for a new input* |
+| The player can't change the inputs of ... | Give the action a default in **Edit actions** |
+| This sets the gamepad buttons, but nothing sets the sticks and triggers | Use both actions, see [Gamepad](#gamepad) |
+| The button layout could not be read | Check the text in *Load button layout* |
+| The settings of this object are damaged | Open **Edit actions**, and add the actions again |
+
+Each message comes once for each event, and never names the key that was pressed. To switch the messages off, untick
+**Send errors to output window** in the Properties panel. A built game never sends them.
+
+The debugger also has these lines for the Control Map object:
 
 | Line | What it shows |
 | --- | --- |
-| Last problem | For example an action name that does not exist |
+| Last problem | The last message |
 | Held down | The actions that are held down now |
 | Device | The device used last, and whether your events pass the state of the gamepad |
 | Build | The number to mention when you report a problem |

@@ -70,7 +70,7 @@ EXPRESSIONS = [
 	entry("LastDevice", "Get last used device", "LastDevice$(", returns="Text"),
 ]
 
-# This list must not change, see ObjectData.hpp. Each button opens a window (Editor.cpp).
+# When this list changes, Extension::Version must be one more, see ObjectData.hpp. Each button opens a window (Editor.cpp).
 PROPERTIES = [
 	{
 		"Title": "Inputs",
@@ -83,6 +83,12 @@ PROPERTIES = [
 		"Type": "Edit button",
 		"Info": "Opens the window with the actions and their default inputs. For other controls, such as driving, add another Control Map object",
 		"DefaultState": "Edit actions",
+	},
+	{
+		"Title": "Send errors to output window",
+		"Type": "Checkbox",
+		"Info": "Shows mistakes in your events, such as a wrong action name, in the output window of Fusion's debugger",
+		"DefaultState": True,
 	},
 ]
 

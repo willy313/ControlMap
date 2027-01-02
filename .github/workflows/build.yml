@@ -51,6 +51,9 @@ jobs:
           for name in CreateRunObject HandleRunObject EndApp; do
             objdump -p "sdk/MFX/Data/Runtime/Unicode/Control Map.mfx" | grep "$name"
           done
+      - name: Open an object of an older version
+        shell: pwsh
+        run: ./tests/upgrade/run.ps1 -Extension "sdk/MFX/Extensions/Unicode/Control Map.mfx"
       - name: Add the guide, the example and the licenses
         shell: bash
         run: |

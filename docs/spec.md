@@ -17,7 +17,7 @@ Read keys only while the game window is active. No system-wide keyboard hooks. R
 while waiting for a new one. Never keep or save a history of keys.
 
 In detail: when the waiting ends, the inputs that are held down at that moment are followed until they are released, and then
-forgotten. The debugger shows actions, never keys.
+forgotten. The debugger shows actions, never keys. A message about a refused input does not name the input.
 
 ## 3. Objects
 

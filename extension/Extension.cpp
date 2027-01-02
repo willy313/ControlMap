@@ -8,6 +8,13 @@ Extension::Extension(RunObject* const object, const EDITDATA* const edPtr, const
 	  shared(platform::shared(rhPtr)), keyboard(platform::keyboard(rhPtr)), menuGuard(platform::guardMenu(rhPtr)),
 	  map(readObject(edPtr, damaged), shared, platform::nameOf(rdPtr))
 {
+#if EditorBuild
+	sendsErrors = edPtr->Props.IsPropChecked("Send errors to output window");
+#endif
+	map.currentEvent = [this] { return currentEvent(); };
+	if (damaged)
+		map.warn("The settings of this object are damaged", 0);
+
 	// Written by menus.py
 	LinkAction(0, WaitForInput);
 	LinkAction(1, CancelWaiting);
@@ -54,13 +61,13 @@ void Extension::LoadButtonLayout(const TCHAR* text) { map.load(DarkEdif::TString
 
 void Extension::SetButtons(int buttons)
 {
-	shared->setButtons(static_cast<std::uint32_t>(buttons));
+	map.setButtons(static_cast<std::uint32_t>(buttons));
 	gamepadLoops = 0;
 }
 
 void Extension::SetSticks(int leftX, int leftY, int rightX, int rightY, int leftTrigger, int rightTrigger)
 {
-	shared->setAxes({ leftX, leftY, rightX, rightY, leftTrigger, rightTrigger });
+	map.setAxes({ leftX, leftY, rightX, rightY, leftTrigger, rightTrigger });
 	gamepadLoops = 0;
 }
 
@@ -82,7 +89,10 @@ const TCHAR* Extension::toFusion(const std::string& text) { return Runtime.CopyS
 
 const TCHAR* Extension::InputOf(const TCHAR* action, const TCHAR* device)
 {
-	const bool isGamepad = sameName(DarkEdif::TStringToUTF8(device), deviceNames[static_cast<int>(Device::Gamepad)]);
+	const std::string name = DarkEdif::TStringToUTF8(device);
+	const bool isGamepad = sameName(name, deviceNames[static_cast<int>(Device::Gamepad)]);
+	if (!isGamepad && !sameName(name, deviceNames[static_cast<int>(Device::Keyboard)]))
+		map.warn("There is no device \"" + name + "\". Use keyboard or gamepad");
 	return toFusion(map.inputOf(DarkEdif::TStringToUTF8(action), isGamepad ? Device::Gamepad : Device::Keyboard));
 }
 
