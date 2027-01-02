@@ -15,14 +15,13 @@ function Invoke-Tool([string]$Command) {
 	if ($LASTEXITCODE -ne 0) { throw "This did not work: $Command" }
 }
 
-# The names that the extension wants from mmfs2.dll
+# What the extension wants from mmfs2.dll: functions with a number instead of a name. 172 is GetSurfacePrototype
 Invoke-Tool 'dumpbin /nologo /imports:mmfs2.dll "Control Map.mfx" > imports.txt'
-$names = Select-String '^\s+[0-9A-F]+\s+(\S+)$' imports.txt | ForEach-Object { $_.Matches[0].Groups[1].Value } | Where-Object { $_ -match '^[?_A-Za-z]' } | Sort-Object -Unique
-if (-not $names) { Get-Content imports.txt; throw "No names from mmfs2.dll were found" }
-"$(@($names).Count) names from mmfs2.dll"
-$names | ForEach-Object {
-	$function = if ($_ -like "*GetSurfacePrototype*") { "_getSurfacePrototype@16" } else { "_notForTheTest" }
-	"#pragma comment(linker, `"/EXPORT:$_=$function`")"
+$numbers = Select-String '^\s+Ordinal\s+(\d+)\s*$' imports.txt | ForEach-Object { $_.Matches[0].Groups[1].Value }
+if ($numbers -notcontains "172") { Get-Content imports.txt; throw "GetSurfacePrototype is not in the list of imports" }
+$numbers | ForEach-Object {
+	$function = if ($_ -eq "172") { "_getSurfacePrototype@16" } else { "_notForTheTest" }
+	"#pragma comment(linker, `"/EXPORT:f$_=$function,@$_,NONAME`")"
 } | Set-Content exports.h
 
 Invoke-Tool "cl /nologo /EHsc /LD /I. `"$PSScriptRoot\mmfs2.cpp`" /Fe:mmfs2.dll"
