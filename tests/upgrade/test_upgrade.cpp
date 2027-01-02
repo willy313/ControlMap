@@ -90,6 +90,7 @@ int main(int count, char** arguments)
 	static Fusion fusion;
 	fusion.getVersion = getVersion;
 	fusion.callFunction = callFunction;
+	fusion.before[13] = &fusion;                 // the open project. DarkEdif tells once per project that it was upgraded
 	check(initialize(&fusion, TRUE) == 0, "the extension starts");
 
 	std::ifstream file(arguments[2], std::ios::binary);
@@ -97,7 +98,7 @@ int main(int count, char** arguments)
 	auto* const old = reinterpret_cast<Object*>(saved.data());
 	check(saved.size() > sizeof(Object) && old->size == saved.size() && (old->version & 0xFF) == 1, "the saved object has version 1");
 	const std::string before = saved;
-	int waited = messages;
+	LONG waited = messages;
 
 	const auto* const object = static_cast<Object*>(GlobalLock(update(&fusion, old)));
 	check(object != nullptr, "the object is upgraded");
@@ -110,7 +111,7 @@ int main(int count, char** arguments)
 	check(settingsOf(object) == settingsOf(old), "its settings are the same");
 	const auto settings = controlmap::read(settingsOf(object));
 	check(settings && settings->actions.size() == 4 && settings->find("jump") == 0, "it has the four actions of the example");
-	std::printf("messages during the upgrade: %ld\n", messages - waited);
+	check(messages == waited + 1, "one message about the new option");
 
 	constexpr unsigned option = 0x80000 + 2;          // the third property in menus.py. The number before it is PROPID_EXTITEM_CUSTOM_FIRST
 	auto* const data = const_cast<Object*>(object);
